@@ -1,0 +1,7 @@
+# Intentionally slop-heavy fixtures & generated demo reports
+fixtures/
+assets/
+test/
+docs/
+src/rules.mjs
+src/scorer.mjs

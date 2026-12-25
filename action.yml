@@ -1,0 +1,92 @@
+name: 'slopray'
+description: 'X-ray any repo or pull request for AI slop, fake tests, vibecoded UI tells, and security footguns.'
+branding:
+  icon: 'shield'
+  color: 'red'
+
+inputs:
+  path:
+    description: 'Directory or file to scan'
+    required: false
+    default: '.'
+  max-score:
+    description: 'Fail the workflow if slop score exceeds this number (0-100)'
+    required: false
+    default: '45'
+  diff-only:
+    description: 'Scan only files changed in the git diff'
+    required: false
+    default: 'false'
+  sarif-file:
+    description: 'Optional path to write a SARIF v2.1.0 report'
+    required: false
+    default: ''
+  card-file:
+    description: 'Optional path to write a 1200x630 SVG scorecard'
+    required: false
+    default: ''
+  badge-file:
+    description: 'Optional path to write a compact README badge SVG'
+    required: false
+    default: ''
+
+outputs:
+  score:
+    description: 'Numeric slop score (0 = clean, 100 = pure slop)'
+    value: ${{ steps.scan.outputs.score }}
+  grade:
+    description: 'Letter grade (S, A, B, C, D, F)'
+    value: ${{ steps.scan.outputs.grade }}
+  findings:
+    description: 'Total finding count'
+    value: ${{ steps.scan.outputs.findings }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - id: scan
+      name: Run slopray
+      shell: bash
+      env:
+        TARGET_PATH: ${{ inputs.path }}
+        MAX_SCORE: ${{ inputs.max-score }}
+        DIFF_ONLY: ${{ inputs.diff-only }}
+        SARIF_FILE: ${{ inputs.sarif-file }}
+        CARD_FILE: ${{ inputs.card-file }}
+        BADGE_FILE: ${{ inputs.badge-file }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        args=("$TARGET_PATH")
+        if [ "$DIFF_ONLY" = "true" ]; then
+          args+=(--diff)
+        fi
+        if [ -n "$SARIF_FILE" ]; then
+          args+=(--sarif "$SARIF_FILE")
+        fi
+        if [ -n "$CARD_FILE" ]; then
+          args+=(--card "$CARD_FILE")
+        fi
+        if [ -n "$BADGE_FILE" ]; then
+          args+=(--badge "$BADGE_FILE")
+        fi
+        node "$ACTION_PATH/bin/slopray.mjs" "${args[@]}" --json > /tmp/slopray-result.json || true
+        node -e '
+          const fs = require("fs");
+          const r = JSON.parse(fs.readFileSync("/tmp/slopray-result.json", "utf8"));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `score=${r.score}\ngrade=${r.grade}\nfindings=${r.findings.length}\n`);
+          const lines = [
+            `### slopray X-ray: **${r.score}/100 (Grade ${r.grade} — ${r.label})**`,
+            `> ${r.verdict}`,
+            "",
+            "| Category | Score | Hits |",
+            "| --- | ---: | ---: |",
+            ...r.categories.map(c => `| ${c.label} | ${c.score} | ${c.count} |`),
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+        '
+        node "$ACTION_PATH/bin/slopray.mjs" "${args[@]}" --max-score "$MAX_SCORE"

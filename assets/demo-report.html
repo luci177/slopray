@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>slopray — vibecoded-saas (97/100 Grade F)</title>
+  <style>
+    :root {
+      --bg-light: #f4f1ea;
+      --surface-light: #fffdf8;
+      --surface-2-light: #ebe6db;
+      --ink-light: #16181d;
+      --muted-light: #59606c;
+      --border-light: #cfc8b8;
+      --accent-light: #c8322b;
+      --clean-light: #1f7a3d;
+      --warn-light: #9e6200;
+      --info-light: #1b5fa8;
+
+      --bg-dark: #0c1015;
+      --surface-dark: #131922;
+      --surface-2-dark: #1b2330;
+      --ink-dark: #eef2f6;
+      --muted-dark: #97a3b3;
+      --border-dark: #2c3747;
+      --accent-dark: #ff6b5b;
+      --clean-dark: #3fb950;
+      --warn-dark: #e3a02d;
+      --info-dark: #58a6ff;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-2: var(--surface-2-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --accent: var(--accent-light);
+      --clean: var(--clean-light);
+      --warn: var(--warn-light);
+      --info: var(--info-light);
+      --grade-color: #ff4d6d;
+
+      color-scheme: light dark;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      scrollbar-color: var(--border) var(--bg);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-2: var(--surface-2-dark);
+        --ink: var(--ink-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --accent: var(--accent-dark);
+        --clean: var(--clean-dark);
+        --warn: var(--warn-dark);
+        --info: var(--info-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --clean: light-dark(var(--clean-light), var(--clean-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --info: light-dark(var(--info-light), var(--info-dark));
+      }
+    }
+
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 50;
+      background: var(--ink);
+      color: var(--bg);
+      padding: 0.5rem 0.9rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    :where(a, button, input, select, summary):focus-visible {
+      outline: 2px solid var(--info);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      font-size: 0.95rem;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--grade-color);
+      display: inline-block;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      min-block-size: 34px;
+      min-inline-size: 34px;
+      padding: 0.4rem 0.8rem;
+      cursor: pointer;
+    }
+    button.btn:hover { background: var(--surface-2); }
+    button.btn-primary {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    button.btn-primary:hover { opacity: 0.9; background: var(--ink); }
+
+    .copy { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; }
+    .tip {
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      color: var(--clean);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .copy-button[data-copied] + .tip { opacity: 1; }
+    .copy-button[data-failed] + .tip { opacity: 1; color: var(--accent); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding: 2rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (max-width: 720px) {
+      .hero { grid-template-columns: 1fr; justify-items: start; gap: 1.25rem; }
+    }
+
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .gauge-ring {
+      transition: stroke-dasharray 0.7s ease-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gauge-ring, .tip { transition: none; }
+    }
+
+    .grade-stamp {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 0.3rem 0.75rem;
+      border: 2px solid var(--grade-color);
+      border-radius: 6px;
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .verdict {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .stats-row strong { color: var(--ink); }
+
+    section { margin-top: 2rem; }
+    h2 {
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin: 0 0 0.9rem;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .cat-card {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem 0.9rem;
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+    }
+    .cat-card:hover { background: var(--surface-2); }
+    .cat-card[aria-pressed="true"] { border-color: var(--info); box-shadow: 0 0 0 1px var(--info); }
+    .cat-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
+    .cat-name { font-weight: 650; font-size: 0.92rem; }
+    .cat-score { font-family: var(--font-mono); font-weight: 700; font-size: 1.05rem; }
+    .cat-score[data-tone="crit"] { color: var(--accent); }
+    .cat-score[data-tone="warn"] { color: var(--warn); }
+    .cat-score[data-tone="info"] { color: var(--info); }
+    .cat-score[data-tone="clean"] { color: var(--clean); }
+    .meter { height: 7px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-bottom: 0.45rem; }
+    .meter-fill { display: block; height: 100%; border-radius: 3px; }
+    .meter-fill[data-tone="crit"] { background: var(--accent); }
+    .meter-fill[data-tone="warn"] { background: var(--warn); }
+    .meter-fill[data-tone="info"] { background: var(--info); }
+    .meter-fill[data-tone="clean"] { background: var(--clean); }
+    .cat-meta { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+
+    .hotspots {
+      display: grid;
+      gap: 0.4rem;
+    }
+    .hotspot-row {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.4fr) 1fr auto;
+      gap: 0.8rem;
+      align-items: center;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .hotspot-row:hover { background: var(--surface-2); }
+    .hotspot-row[aria-pressed="true"] { border-color: var(--info); }
+    .hotspot-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hotspot-bar { height: 6px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+    .hotspot-bar > span { display: block; height: 100%; background: var(--grade-color); }
+    .hotspot-count { color: var(--muted); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .controls label { font-size: 0.82rem; font-family: var(--font-mono); color: var(--muted); }
+    .controls input, .controls select {
+      font: inherit;
+      font-size: 0.85rem;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      min-block-size: 34px;
+      padding: 0.35rem 0.65rem;
+    }
+    .controls input[type="search"] { flex: 1 1 220px; }
+
+    .findings-list {
+      display: grid;
+      gap: 0.65rem;
+    }
+    .finding-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--muted);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+    }
+    .finding-card[data-sev="critical"] { border-left-color: var(--accent); }
+    .finding-card[data-sev="high"] { border-left-color: var(--accent); }
+    .finding-card[data-sev="medium"] { border-left-color: var(--warn); }
+    .finding-card[data-sev="low"] { border-left-color: var(--info); }
+
+    .finding-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.3rem;
+    }
+    .sev-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      background: var(--surface-2);
+    }
+    .finding-title { font-weight: 650; margin-left: 0.4rem; }
+    .finding-loc { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+    .finding-why { margin: 0.25rem 0; font-size: 0.9rem; color: var(--muted); }
+    .finding-fix { margin: 0.25rem 0 0; font-size: 0.86rem; }
+    .finding-code {
+      margin: 0.55rem 0 0;
+      padding: 0.5rem 0.7rem;
+      background: var(--surface-2);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .muted { color: var(--muted); }
+    .empty-state {
+      padding: 2rem;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <a href="#report-heading" class="skip-link visually-hidden">Skip to report</a>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>SLOPRAY</span>
+        <span class="muted">v0.1.0</span>
+      </div>
+      <div class="top-actions">
+        <span class="copy">
+          <button type="button" class="btn btn-primary copy-button" command="--copy" commandfor="fix-prompt-data" aria-label="Copy AI fix prompt">Copy Fix Prompt</button>
+          <span class="tip" role="status"></span>
+        </span>
+        <button type="button" class="btn" id="theme-toggle" aria-label="Toggle color theme">Theme</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-label="Score summary">
+        <div class="gauge-wrap">
+          <svg width="164" height="164" viewBox="0 0 164 164" role="img" aria-label="Slop score 97 out of 100">
+            <title>Slop score 97 out of 100, Grade F</title>
+            <circle cx="82" cy="82" r="66" fill="none" stroke="var(--surface-2)" stroke-width="15"/>
+            <circle class="gauge-ring" cx="82" cy="82" r="66" fill="none" stroke="#ff4d6d" stroke-width="15"
+              stroke-dasharray="402 415" transform="rotate(-90 82 82)"/>
+            <text x="82" y="88" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="44" font-weight="700">97</text>
+            <text x="82" y="110" text-anchor="middle" fill="var(--muted)" font-family="var(--font-mono)" font-size="11" letter-spacing="1.5">SLOP / 100</text>
+          </svg>
+          <div class="grade-stamp">GRADE F · PURE SLOP</div>
+        </div>
+        <div>
+          <h1 id="report-heading" tabindex="-1">vibecoded-saas</h1>
+          <p class="verdict">"Did you even open the files before pushing this?"</p>
+          <div class="stats-row">
+            <span><strong>5</strong> files</span>
+            <span><strong>90</strong> lines</span>
+            <span><strong>32</strong> findings</span>
+            <span><strong>4</strong> critical</span>
+            <span><strong>7</strong> high</span>
+            <span><strong>24ms</strong> offline scan</span>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="cats-heading">
+        <h2 id="cats-heading">Categories (click to filter)</h2>
+        <div class="cat-grid">
+          <button type="button" class="cat-card" data-category="tests" aria-pressed="false">
+        <div class="cat-head">
+          <span class="cat-name">Fake Tests</span>
+          <span class="cat-score" data-tone="crit">87</span>
+        </div>
+        <div class="meter" aria-hidden="true"><span class="meter-fill" data-tone="crit" style="width:87%"></span></div>
+        <div class="cat-meta">5 findings</div>
+      </button>
+<button type="button" class="cat-card" data-category="reliability" aria-pressed="false">
+        <div class="cat-head">
+          <span class="cat-name">Silent Failures</span>
+          <span class="cat-score" data-tone="crit">92</span>
+        </div>
+        <div class="meter" aria-hidden="true"><span class="meter-fill" data-tone="crit" style="width:92%"></span></div>
+        <div class="cat-meta">8 findings</div>
+      </button>
+<button type="button" class="cat-card" data-category="prose" aria-pressed="false">
+        <div class="cat-head">
+          <span class="cat-name">AI Prose</span>
+          <span class="cat-score" data-tone="warn">55</span>
+        </div>
+        <div class="meter" aria-hidden="true"><span class="meter-fill" data-tone="warn" style="width:55%"></span></div>
+        <div class="cat-meta">5 findings</div>
+      </button>
+<button type="button" class="cat-card" data-category="ui" aria-pressed="false">
+        <div class="cat-head">
+          <span class="cat-name">Vibecoded UI</span>
+          <span class="cat-score" data-tone="crit">65</span>
+        </div>
+        <div class="meter" aria-hidden="true"><span class="meter-fill" data-tone="crit" style="width:65%"></span></div>
+        <div class="cat-meta">9 findings</div>
+      </button>
+<button type="button" class="cat-card" data-category="security" aria-pressed="false">
+        <div class="cat-head">
+          <span class="cat-name">Security</span>
+          <span class="cat-score" data-tone="crit">77</span>
+        </div>
+        <div class="meter" aria-hidden="true"><span class="meter-fill" data-tone="crit" style="width:77%"></span></div>
+        <div class="cat-meta">3 findings</div>
+      </button>
+<button type="button" class="cat-card" data-category="agent" aria-pressed="false">
+        <div class="cat-head">
+          <span class="cat-name">Agent Bloat</span>
+          <span class="cat-score" data-tone="warn">32</span>
+        </div>
+        <div class="meter" aria-hidden="true"><span class="meter-fill" data-tone="warn" style="width:32%"></span></div>
+        <div class="cat-meta">2 findings</div>
+      </button>
+        </div>
+      </section>
+
+      <section aria-labelledby="hotspots-heading">
+        <h2 id="hotspots-heading">Hotspot files</h2>
+        <div class="hotspots">
+          <button type="button" class="hotspot-row" data-file="src/api.ts">
+              <span class="hotspot-path">src/api.ts</span>
+              <span class="hotspot-bar" aria-hidden="true"><span style="width:100%"></span></span>
+              <span class="hotspot-count">12 hits</span>
+            </button>
+<button type="button" class="hotspot-row" data-file="tests/billing.test.ts">
+              <span class="hotspot-path">tests/billing.test.ts</span>
+              <span class="hotspot-bar" aria-hidden="true"><span style="width:55%"></span></span>
+              <span class="hotspot-count">5 hits</span>
+            </button>
+<button type="button" class="hotspot-row" data-file="src/Landing.tsx">
+              <span class="hotspot-path">src/Landing.tsx</span>
+              <span class="hotspot-bar" aria-hidden="true"><span style="width:38%"></span></span>
+              <span class="hotspot-count">10 hits</span>
+            </button>
+<button type="button" class="hotspot-row" data-file="README.md">
+              <span class="hotspot-path">README.md</span>
+              <span class="hotspot-bar" aria-hidden="true"><span style="width:18%"></span></span>
+              <span class="hotspot-count">3 hits</span>
+            </button>
+<button type="button" class="hotspot-row" data-file="CLAUDE.md">
+              <span class="hotspot-path">CLAUDE.md</span>
+              <span class="hotspot-bar" aria-hidden="true"><span style="width:10%"></span></span>
+              <span class="hotspot-count">2 hits</span>
+            </button>
+        </div>
+      </section>
+
+      <section aria-labelledby="findings-heading">
+        <h2 id="findings-heading">Receipts (<span id="visible-count">32</span>)</h2>
+        <div class="controls">
+          <label for="search-input" class="visually-hidden">Search findings</label>
+          <input id="search-input" type="search" placeholder="Search file, rule ID, or snippet...">
+          <label for="severity-select">Severity</label>
+          <select id="severity-select">
+            <option value="all">All</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <button type="button" class="btn" id="clear-filters">Reset</button>
+        </div>
+        <div id="findings-list" class="findings-list"></div>
+      </section>
+
+      <textarea id="fix-prompt-data" class="visually-hidden" readonly aria-label="Generated AI fix prompt">You are cleaning up AI slop and reliability issues flagged by slopray in `vibecoded-saas`.
+Current score: 97/100 (Grade F - Pure Slop, 32 total findings).
+
+Rules:
+- Fix the root cause of every finding listed below.
+- Do NOT add `slopray-ignore`, `@ts-ignore`, `# noqa`, or empty `catch` blocks to hide issues.
+- Do NOT rewrite working behavior unrelated to these findings.
+- After fixing, re-run `npx slopray .` and verify the score drops cleanly.
+
+Findings to fix (ordered by severity):
+1. [CRITICAL] `src/api.ts:8` (`sec-sql-template`) — Possible SQL injection via string interpolation
+   - Why: Interpolating values directly into SQL lets attackers alter query semantics.
+   - Fix: Use parameterized queries / prepared statements (`$1`, `?`, or ORM bindings).
+   - Code: `const query = `SELECT * FROM users WHERE id = ${req.params.id}`;`
+2. [CRITICAL] `src/api.ts:19` (`rel-truncation-placeholder`) — AI truncation placeholder left in source
+   - Why: A copy-pasted LLM ellipsis comment replaced real code or marked unfinished logic.
+   - Fix: Restore the complete implementation and verify with tests.
+   - Code: `// ... existing code ...`
+3. [CRITICAL] `tests/billing.test.ts:5` (`test-tautology-expect`) — Tautological test assertion
+   - Why: This assertion passes regardless of what your code actually does.
+   - Fix: Assert real output, state changes, or error conditions from the unit under test.
+   - Code: `expect(true).toBe(true);`
+4. [CRITICAL] `tests/billing.test.ts:14` (`test-tautology-equal`) — Self-comparing assertion
+   - Why: Comparing a value to itself can only fail for NaN.
+   - Fix: Compare the actual result against an independent expected value.
+   - Code: `expect(total).toBe(total);`
+5. [HIGH] `README.md:3` (`prose-chatgpt-artifact`) — Raw LLM chat transcript leaked into file
+   - Why: Conversational assistant text was pasted directly into the repository.
+   - Fix: Remove the assistant preamble/outro and keep only real documentation or code.
+   - Code: `Certainly! Here&#39;s a comprehensive README for your project:`
+6. [HIGH] `src/api.ts:11` (`rel-empty-catch`) — Empty catch/except block
+   - Why: Errors are completely swallowed with zero logging, fallback, or rethrow.
+   - Fix: Handle the specific error, return a typed fallback, or rethrow with context.
+   - Code: `} catch (e) {}`
+7. [HIGH] `src/api.ts:15` (`rel-todo-implement`) — Unfinished implementation stub
+   - Why: Explicit placeholder marker indicates shipped code that is not actually implemented.
+   - Fix: Implement the real behavior or track deferred work in an issue without shipping broken stubs.
+   - Code: `// TODO: implement real account deletion flow`
+8. [HIGH] `src/api.ts:16` (`rel-not-implemented`) — Runtime NotImplemented stub
+   - Why: Calling this code path crashes at runtime because logic was never completed.
+   - Fix: Implement the missing branch or remove unreachable stub functions.
+   - Code: `throw new Error(&quot;Not implemented&quot;);`
+9. [HIGH] `src/api.ts:30` (`sec-eval`) — Dynamic code execution (`eval` / `new Function`)
+   - Why: Executes arbitrary strings as code, opening trivial RCE or XSS vulnerabilities.
+   - Fix: Use `JSON.parse`, safe lookup tables, or a constrained expression parser instead.
+   - Code: `return eval(&quot;pw.trim()&quot;);`
+10. [HIGH] `src/Landing.tsx:8` (`sec-dangerously-html`) — Unsafe raw HTML injection (`dangerouslySetInnerHTML`)
+   - Why: Injecting unsanitized markup causes stored or reflected XSS.
+   - Fix: Render JSX directly or sanitize untrusted HTML with a proven allowlist sanitizer.
+   - Code: `&lt;div dangerouslySetInnerHTML={{ __html: userBio }} /&gt;`
+11. [HIGH] `tests/billing.test.ts:8` (`test-empty-body`) — Empty test block
+   - Why: An empty `it()`/`test()` passes with green checkmarks while verifying nothing.
+   - Fix: Add assertions covering the expected behavior or remove the placeholder test.
+   - Code: `it(&#39;handles refunds&#39;, () =&gt; {`
+12. [MEDIUM] `CLAUDE.md:3` (`agent-vague-filler`) — Vague filler rule in agent config
+   - Why: Generic advice like &quot;write clean code&quot; wastes context without changing model behavior. (4 vague rules)
+   - Fix: Replace with verifiable commands, exact naming conventions, or concrete do/don’t rules.
+   - Code: `- Write clean, maintainable code.`
+13. [MEDIUM] `CLAUDE.md:8` (`agent-duplicate-lines`) — Duplicated instructions in agent config
+   - Why: Repeated bullet rules waste context window and create drift when edited in one place. (2 repeated bullets)
+   - Fix: Consolidate duplicate instructions into a single canonical rule.
+   - Code: `- Always check every single file carefully before making any edit anywhere in this repository.`
+14. [MEDIUM] `README.md:5` (`prose-buzzword-soup`) — Markdown buzzword soup
+   - Why: Dense LLM marketing filler makes technical docs hard to trust and skim. (26 hits: vibrant×2, comprehensive×2, holistic×2, delve×1)
+   - Fix: Replace hype words with concrete specs, benchmarks, commands, and limits.
+   - Code: `Seamlessly leverage our cutting-edge, revolutionary platform to elevate your workflow and unlock a vibrant tapestry of synergy. Our robust, `
+15. [MEDIUM] `src/api.ts:5` (`rel-as-any`) — TypeScript `any` escape hatch
+   - Why: Repeated `any` casts erode type safety and let hallucinated properties slip through.
+   - Fix: Use `unknown` with a type guard or define an accurate interface/type.
+   - Code: `export async function getUser(req: any, res: any) {`
+16. [MEDIUM] `src/api.ts:20` (`rel-as-any`) — TypeScript `any` escape hatch
+   - Why: Repeated `any` casts erode type safety and let hallucinated properties slip through.
+   - Fix: Use `unknown` with a type guard or define an accurate interface/type.
+   - Code: `export function formatError(err: any) {`
+17. [MEDIUM] `src/api.ts:22` (`rel-as-any`) — TypeScript `any` escape hatch
+   - Why: Repeated `any` casts erode type safety and let hallucinated properties slip through.
+   - Fix: Use `unknown` with a type guard or define an accurate interface/type.
+   - Code: `return JSON.parse(err as any);`
+18. [MEDIUM] `src/Landing.tsx:3` (`ui-purple-indigo-gradient`) — Default AI purple/indigo gradient
+   - Why: The purple-to-indigo gradient is the #1 visual tell of an unedited vibecoded UI.
+   - Fix: Pick a restrained, domain-specific palette grounded in 1 brand color and crisp neutrals.
+   - Code: `&lt;main className=&quot;min-h-screen bg-gradient-to-r from-purple-600 via-violet-500 to-indigo-600 text-white&quot;&gt;`
+19. [MEDIUM] `src/Landing.tsx:5` (`ui-cliche-brand-name`) — Cliché AI placeholder brand name
+   - Why: Stock startup names signal demo scaffolding that was never customized.
+   - Fix: Replace with your real product name and authentic copy.
+   - Code: `&lt;h1&gt;NexusAI — Trusted by 10,000+ happy developers&lt;/h1&gt;`
+20. [MEDIUM] `src/Landing.tsx:7` (`ui-cliche-brand-name`) — Cliché AI placeholder brand name
+   - Why: Stock startup names signal demo scaffolding that was never customized.
+   - Fix: Replace with your real product name and authentic copy.
+   - Code: `&lt;blockquote&gt;&quot;Game changer!&quot; — Sarah Chen, Acme Corp&lt;/blockquote&gt;`
+21. [MEDIUM] `tests/billing.test.ts:12` (`test-skipped`) — Skipped test
+   - Why: Skipped tests rot quietly and are often left behind when an agent gives up fixing a failure.
+   - Fix: Fix the underlying failure and re-enable the test, or delete obsolete tests with context.
+   - Code: `it.skip(&#39;prevents double charges&#39;, () =&gt; {`
+22. [LOW] `README.md:7` (`prose-emoji-bullet-spam`) — Emoji bullet spam in Markdown
+   - Why: Starting almost every list item or heading with 🚀 ✨ 🔥 ⚡ reads like template README slop. (6 emoji-prefixed items)
+   - Fix: Use plain text bullets and reserve icons for a rare section marker.
+   - Code: `- 🚀 Blazingly fast onboarding`
+23. [LOW] `src/api.ts:4` (`prose-narration-comment`) — LLM narration comment
+   - Why: Verbose comments explaining obvious steps add noise without explaining *why*.
+   - Fix: Delete comments that restate code; keep comments for non-obvious invariants or tradeoffs.
+   - Code: `// Here we initialize the user handler function`
+24. [LOW] `src/api.ts:6` (`prose-narration-comment`) — LLM narration comment
+   - Why: Verbose comments explaining obvious steps add noise without explaining *why*.
+   - Fix: Delete comments that restate code; keep comments for non-obvious invariants or tradeoffs.
+   - Code: `// Step 1: Fetch the user record from database`
+25. [LOW] `src/api.ts:29` (`rel-console-debug-leftover`) — Debug print left in code
+   - Why: Ad-hoc trace logs leak noise into production output.
+   - Fix: Remove debug prints or route through a structured logger.
+   - Code: `console.log(&quot;debug here&quot;);`
+26. [LOW] `src/Landing.tsx:4` (`ui-glassmorphism-cliche`) — Stacked glassmorphism card cliché
+   - Why: Semi-transparent blurred cards everywhere reduce readability and look auto-generated.
+   - Fix: Use solid surface elevation layers with crisp 1px borders; reserve blur for overlays.
+   - Code: `&lt;section className=&quot;backdrop-blur-lg bg-white/10 rounded-2xl shadow-purple-500/50 p-10&quot;&gt;`
+27. [LOW] `src/Landing.tsx:4` (`ui-neon-glow-shadow`) — Neon glow drop shadow
+   - Why: Colored glowing shadows on buttons/cards are a hallmark of generic AI landing pages.
+   - Fix: Use subtle neutral elevation or crisp borders for cleaner visual hierarchy.
+   - Code: `&lt;section className=&quot;backdrop-blur-lg bg-white/10 rounded-2xl shadow-purple-500/50 p-10&quot;&gt;`
+28. [LOW] `src/Landing.tsx:5` (`ui-cliche-metrics`) — Unverified SaaS vanity metric copy
+   - Why: Fabricated traction stats in landing pages read as AI filler and damage trust.
+   - Fix: Show real, verifiable numbers or remove fake social proof.
+   - Code: `&lt;h1&gt;NexusAI — Trusted by 10,000+ happy developers&lt;/h1&gt;`
+29. [LOW] `src/Landing.tsx:6` (`ui-hex-indigo-purple`) — Default Tailwind indigo/violet hex
+   - Why: Hardcoded `#6366f1`/`#8b5cf6`/`#a855f7` defaults immediately scream template UI.
+   - Fix: Choose an intentional accent hue with strong contrast against your surface color.
+   - Code: `&lt;p&gt;99.9% uptime powered by next-gen workflows. Accent: #6366f1&lt;/p&gt;`
+30. [LOW] `src/Landing.tsx:6` (`ui-cliche-metrics`) — Unverified SaaS vanity metric copy
+   - Why: Fabricated traction stats in landing pages read as AI filler and damage trust.
+   - Fix: Show real, verifiable numbers or remove fake social proof.
+   - Code: `&lt;p&gt;99.9% uptime powered by next-gen workflows. Accent: #6366f1&lt;/p&gt;`
+31. [LOW] `src/Landing.tsx:7` (`ui-cliche-persona`) — Stock AI testimonial/user name
+   - Why: Generic placeholder personas undermine credibility in shipped UIs.
+   - Fix: Use real customer quotes or clearly mark mock fixtures as test-only.
+   - Code: `&lt;blockquote&gt;&quot;Game changer!&quot; — Sarah Chen, Acme Corp&lt;/blockquote&gt;`
+32. [LOW] `tests/billing.test.ts:19` (`test-truthy-defined-only`) — Weak existence-only assertion
+   - Why: Checking only `toBeDefined()` lets wrong data, empty arrays, and errors pass silently.
+   - Fix: Assert specific fields, lengths, or values returned by the function.
+   - Code: `expect(result).toBeDefined();`
+</textarea>
+    </main>
+
+    <footer>
+      <span>Generated offline by <strong>slopray</strong> · zero dependencies · zero LLM calls</span>
+      <span><a href="https://github.com/luci177/slopray">github.com/luci177/slopray</a></span>
+    </footer>
+  </div>
+
+  <script id="slopray-data" type="application/json">{"target":"vibecoded-saas","score":97,"grade":"F","label":"Pure Slop","color":"#ff4d6d","verdict":"Did you even open the files before pushing this?","stats":{"filesScanned":5,"totalLines":90,"totalBytes":2957,"durationMs":24,"mode":"full"},"bySeverity":{"critical":4,"high":7,"medium":10,"low":11},"categories":[{"id":"tests","label":"Fake Tests","shortLabel":"Tests","description":"Reward-hacking assertions, skipped suites, empty tests, and stub returns.","color":"#e5534b","count":5,"rawWeight":53,"score":87},{"id":"reliability","label":"Silent Failures","shortLabel":"Reliability","description":"Swallowed exceptions, truncated AI placeholders, and suppression sprees.","color":"#f0883e","count":8,"rawWeight":65,"score":92},{"id":"prose","label":"AI Prose","shortLabel":"Prose","description":"Narration comments, README buzzword soup, emoji bullets, and em-dash overload.","color":"#d29922","count":5,"rawWeight":21,"score":55},{"id":"ui","label":"Vibecoded UI","shortLabel":"UI Tells","description":"Default indigo/purple gradients, glassmorphism clichés, and fake SaaS names.","color":"#bc8cff","count":9,"rawWeight":27,"score":65},{"id":"security","label":"Security","shortLabel":"Security","description":"Hardcoded secrets, eval/SQLi/XSS sinks, unsafe shell calls, disabled TLS.","color":"#ff4d6d","count":3,"rawWeight":38,"score":77},{"id":"agent","label":"Agent Bloat","shortLabel":"Agent Cfg","description":"Oversized CLAUDE.md/AGENTS.md files, vague filler, and duplicated rules.","color":"#58a6ff","count":2,"rawWeight":10,"score":32}],"hotspots":[{"file":"src/api.ts","weight":97,"count":12,"critical":2,"categories":["reliability","prose","security"]},{"file":"tests/billing.test.ts","weight":53,"count":5,"critical":2,"categories":["tests"]},{"file":"src/Landing.tsx","weight":37,"count":10,"critical":0,"categories":["ui","security"]},{"file":"README.md","weight":17,"count":3,"critical":0,"categories":["prose"]},{"file":"CLAUDE.md","weight":10,"count":2,"critical":0,"categories":["agent"]}],"findings":[{"file":"src/api.ts","ruleId":"sec-sql-template","category":"security","severity":"critical","weight":18,"title":"Possible SQL injection via string interpolation","why":"Interpolating values directly into SQL lets attackers alter query semantics.","fix":"Use parameterized queries / prepared statements (`$1`, `?`, or ORM bindings).","line":8,"snippet":"const query = `SELECT * FROM users WHERE id = ${req.params.id}`;"},{"file":"src/api.ts","ruleId":"rel-truncation-placeholder","category":"reliability","severity":"critical","weight":18,"title":"AI truncation placeholder left in source","why":"A copy-pasted LLM ellipsis comment replaced real code or marked unfinished logic.","fix":"Restore the complete implementation and verify with tests.","line":19,"snippet":"// ... existing code ..."},{"file":"tests/billing.test.ts","ruleId":"test-tautology-expect","category":"tests","severity":"critical","weight":18,"title":"Tautological test assertion","why":"This assertion passes regardless of what your code actually does.","fix":"Assert real output, state changes, or error conditions from the unit under test.","line":5,"snippet":"expect(true).toBe(true);"},{"file":"tests/billing.test.ts","ruleId":"test-tautology-equal","category":"tests","severity":"critical","weight":18,"title":"Self-comparing assertion","why":"Comparing a value to itself can only fail for NaN.","fix":"Compare the actual result against an independent expected value.","line":14,"snippet":"expect(total).toBe(total);"},{"file":"README.md","ruleId":"prose-chatgpt-artifact","category":"prose","severity":"high","weight":10,"title":"Raw LLM chat transcript leaked into file","why":"Conversational assistant text was pasted directly into the repository.","fix":"Remove the assistant preamble/outro and keep only real documentation or code.","line":3,"snippet":"Certainly! Here's a comprehensive README for your project:"},{"file":"src/api.ts","ruleId":"rel-empty-catch","category":"reliability","severity":"high","weight":10,"title":"Empty catch/except block","why":"Errors are completely swallowed with zero logging, fallback, or rethrow.","fix":"Handle the specific error, return a typed fallback, or rethrow with context.","line":11,"snippet":"} catch (e) {}"},{"file":"src/api.ts","ruleId":"rel-todo-implement","category":"reliability","severity":"high","weight":10,"title":"Unfinished implementation stub","why":"Explicit placeholder marker indicates shipped code that is not actually implemented.","fix":"Implement the real behavior or track deferred work in an issue without shipping broken stubs.","line":15,"snippet":"// TODO: implement real account deletion flow"},{"file":"src/api.ts","ruleId":"rel-not-implemented","category":"reliability","severity":"high","weight":10,"title":"Runtime NotImplemented stub","why":"Calling this code path crashes at runtime because logic was never completed.","fix":"Implement the missing branch or remove unreachable stub functions.","line":16,"snippet":"throw new Error(\"Not implemented\");"},{"file":"src/api.ts","ruleId":"sec-eval","category":"security","severity":"high","weight":10,"title":"Dynamic code execution (`eval` / `new Function`)","why":"Executes arbitrary strings as code, opening trivial RCE or XSS vulnerabilities.","fix":"Use `JSON.parse`, safe lookup tables, or a constrained expression parser instead.","line":30,"snippet":"return eval(\"pw.trim()\");"},{"file":"src/Landing.tsx","ruleId":"sec-dangerously-html","category":"security","severity":"high","weight":10,"title":"Unsafe raw HTML injection (`dangerouslySetInnerHTML`)","why":"Injecting unsanitized markup causes stored or reflected XSS.","fix":"Render JSX directly or sanitize untrusted HTML with a proven allowlist sanitizer.","line":8,"snippet":"\u003cdiv dangerouslySetInnerHTML={{ __html: userBio }} /\u003e"},{"file":"tests/billing.test.ts","ruleId":"test-empty-body","category":"tests","severity":"high","weight":10,"title":"Empty test block","why":"An empty `it()`/`test()` passes with green checkmarks while verifying nothing.","fix":"Add assertions covering the expected behavior or remove the placeholder test.","line":8,"snippet":"it('handles refunds', () =\u003e {"},{"file":"CLAUDE.md","ruleId":"agent-vague-filler","category":"agent","severity":"medium","weight":5,"title":"Vague filler rule in agent config","why":"Generic advice like \"write clean code\" wastes context without changing model behavior. (4 vague rules)","fix":"Replace with verifiable commands, exact naming conventions, or concrete do/don’t rules.","line":3,"snippet":"- Write clean, maintainable code."},{"file":"CLAUDE.md","ruleId":"agent-duplicate-lines","category":"agent","severity":"medium","weight":5,"title":"Duplicated instructions in agent config","why":"Repeated bullet rules waste context window and create drift when edited in one place. (2 repeated bullets)","fix":"Consolidate duplicate instructions into a single canonical rule.","line":8,"snippet":"- Always check every single file carefully before making any edit anywhere in this repository."},{"file":"README.md","ruleId":"prose-buzzword-soup","category":"prose","severity":"medium","weight":5,"title":"Markdown buzzword soup","why":"Dense LLM marketing filler makes technical docs hard to trust and skim. (26 hits: vibrant×2, comprehensive×2, holistic×2, delve×1)","fix":"Replace hype words with concrete specs, benchmarks, commands, and limits.","line":5,"snippet":"Seamlessly leverage our cutting-edge, revolutionary platform to elevate your workflow and unlock a vibrant tapestry of synergy. Our robust, "},{"file":"src/api.ts","ruleId":"rel-as-any","category":"reliability","severity":"medium","weight":5,"title":"TypeScript `any` escape hatch","why":"Repeated `any` casts erode type safety and let hallucinated properties slip through.","fix":"Use `unknown` with a type guard or define an accurate interface/type.","line":5,"snippet":"export async function getUser(req: any, res: any) {"},{"file":"src/api.ts","ruleId":"rel-as-any","category":"reliability","severity":"medium","weight":5,"title":"TypeScript `any` escape hatch","why":"Repeated `any` casts erode type safety and let hallucinated properties slip through.","fix":"Use `unknown` with a type guard or define an accurate interface/type.","line":20,"snippet":"export function formatError(err: any) {"},{"file":"src/api.ts","ruleId":"rel-as-any","category":"reliability","severity":"medium","weight":5,"title":"TypeScript `any` escape hatch","why":"Repeated `any` casts erode type safety and let hallucinated properties slip through.","fix":"Use `unknown` with a type guard or define an accurate interface/type.","line":22,"snippet":"return JSON.parse(err as any);"},{"file":"src/Landing.tsx","ruleId":"ui-purple-indigo-gradient","category":"ui","severity":"medium","weight":5,"title":"Default AI purple/indigo gradient","why":"The purple-to-indigo gradient is the #1 visual tell of an unedited vibecoded UI.","fix":"Pick a restrained, domain-specific palette grounded in 1 brand color and crisp neutrals.","line":3,"snippet":"\u003cmain className=\"min-h-screen bg-gradient-to-r from-purple-600 via-violet-500 to-indigo-600 text-white\"\u003e"},{"file":"src/Landing.tsx","ruleId":"ui-cliche-brand-name","category":"ui","severity":"medium","weight":5,"title":"Cliché AI placeholder brand name","why":"Stock startup names signal demo scaffolding that was never customized.","fix":"Replace with your real product name and authentic copy.","line":5,"snippet":"\u003ch1\u003eNexusAI — Trusted by 10,000+ happy developers\u003c/h1\u003e"},{"file":"src/Landing.tsx","ruleId":"ui-cliche-brand-name","category":"ui","severity":"medium","weight":5,"title":"Cliché AI placeholder brand name","why":"Stock startup names signal demo scaffolding that was never customized.","fix":"Replace with your real product name and authentic copy.","line":7,"snippet":"\u003cblockquote\u003e\"Game changer!\" — Sarah Chen, Acme Corp\u003c/blockquote\u003e"},{"file":"tests/billing.test.ts","ruleId":"test-skipped","category":"tests","severity":"medium","weight":5,"title":"Skipped test","why":"Skipped tests rot quietly and are often left behind when an agent gives up fixing a failure.","fix":"Fix the underlying failure and re-enable the test, or delete obsolete tests with context.","line":12,"snippet":"it.skip('prevents double charges', () =\u003e {"},{"file":"README.md","ruleId":"prose-emoji-bullet-spam","category":"prose","severity":"low","weight":2,"title":"Emoji bullet spam in Markdown","why":"Starting almost every list item or heading with 🚀 ✨ 🔥 ⚡ reads like template README slop. (6 emoji-prefixed items)","fix":"Use plain text bullets and reserve icons for a rare section marker.","line":7,"snippet":"- 🚀 Blazingly fast onboarding"},{"file":"src/api.ts","ruleId":"prose-narration-comment","category":"prose","severity":"low","weight":2,"title":"LLM narration comment","why":"Verbose comments explaining obvious steps add noise without explaining *why*.","fix":"Delete comments that restate code; keep comments for non-obvious invariants or tradeoffs.","line":4,"snippet":"// Here we initialize the user handler function"},{"file":"src/api.ts","ruleId":"prose-narration-comment","category":"prose","severity":"low","weight":2,"title":"LLM narration comment","why":"Verbose comments explaining obvious steps add noise without explaining *why*.","fix":"Delete comments that restate code; keep comments for non-obvious invariants or tradeoffs.","line":6,"snippet":"// Step 1: Fetch the user record from database"},{"file":"src/api.ts","ruleId":"rel-console-debug-leftover","category":"reliability","severity":"low","weight":2,"title":"Debug print left in code","why":"Ad-hoc trace logs leak noise into production output.","fix":"Remove debug prints or route through a structured logger.","line":29,"snippet":"console.log(\"debug here\");"},{"file":"src/Landing.tsx","ruleId":"ui-glassmorphism-cliche","category":"ui","severity":"low","weight":2,"title":"Stacked glassmorphism card cliché","why":"Semi-transparent blurred cards everywhere reduce readability and look auto-generated.","fix":"Use solid surface elevation layers with crisp 1px borders; reserve blur for overlays.","line":4,"snippet":"\u003csection className=\"backdrop-blur-lg bg-white/10 rounded-2xl shadow-purple-500/50 p-10\"\u003e"},{"file":"src/Landing.tsx","ruleId":"ui-neon-glow-shadow","category":"ui","severity":"low","weight":2,"title":"Neon glow drop shadow","why":"Colored glowing shadows on buttons/cards are a hallmark of generic AI landing pages.","fix":"Use subtle neutral elevation or crisp borders for cleaner visual hierarchy.","line":4,"snippet":"\u003csection className=\"backdrop-blur-lg bg-white/10 rounded-2xl shadow-purple-500/50 p-10\"\u003e"},{"file":"src/Landing.tsx","ruleId":"ui-cliche-metrics","category":"ui","severity":"low","weight":2,"title":"Unverified SaaS vanity metric copy","why":"Fabricated traction stats in landing pages read as AI filler and damage trust.","fix":"Show real, verifiable numbers or remove fake social proof.","line":5,"snippet":"\u003ch1\u003eNexusAI — Trusted by 10,000+ happy developers\u003c/h1\u003e"},{"file":"src/Landing.tsx","ruleId":"ui-hex-indigo-purple","category":"ui","severity":"low","weight":2,"title":"Default Tailwind indigo/violet hex","why":"Hardcoded `#6366f1`/`#8b5cf6`/`#a855f7` defaults immediately scream template UI.","fix":"Choose an intentional accent hue with strong contrast against your surface color.","line":6,"snippet":"\u003cp\u003e99.9% uptime powered by next-gen workflows. Accent: #6366f1\u003c/p\u003e"},{"file":"src/Landing.tsx","ruleId":"ui-cliche-metrics","category":"ui","severity":"low","weight":2,"title":"Unverified SaaS vanity metric copy","why":"Fabricated traction stats in landing pages read as AI filler and damage trust.","fix":"Show real, verifiable numbers or remove fake social proof.","line":6,"snippet":"\u003cp\u003e99.9% uptime powered by next-gen workflows. Accent: #6366f1\u003c/p\u003e"},{"file":"src/Landing.tsx","ruleId":"ui-cliche-persona","category":"ui","severity":"low","weight":2,"title":"Stock AI testimonial/user name","why":"Generic placeholder personas undermine credibility in shipped UIs.","fix":"Use real customer quotes or clearly mark mock fixtures as test-only.","line":7,"snippet":"\u003cblockquote\u003e\"Game changer!\" — Sarah Chen, Acme Corp\u003c/blockquote\u003e"},{"file":"tests/billing.test.ts","ruleId":"test-truthy-defined-only","category":"tests","severity":"low","weight":2,"title":"Weak existence-only assertion","why":"Checking only `toBeDefined()` lets wrong data, empty arrays, and errors pass silently.","fix":"Assert specific fields, lengths, or values returned by the function.","line":19,"snippet":"expect(result).toBeDefined();"}]}</script>
+  <script>
+    (() => {
+      const data = JSON.parse(document.getElementById('slopray-data').textContent);
+      const state = { category: null, file: null, severity: 'all', q: '' };
+      const listEl = document.getElementById('findings-list');
+      const countEl = document.getElementById('visible-count');
+      const searchEl = document.getElementById('search-input');
+      const sevEl = document.getElementById('severity-select');
+      const resetEl = document.getElementById('clear-filters');
+      const themeBtn = document.getElementById('theme-toggle');
+
+      function esc(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
+
+      function render() {
+        const q = state.q.trim().toLowerCase();
+        const filtered = data.findings.filter((f) => {
+          if (state.category && f.category !== state.category) return false;
+          if (state.file && f.file !== state.file) return false;
+          if (state.severity !== 'all' && f.severity !== state.severity) return false;
+          if (q) {
+            const hay = (f.file + ' ' + f.ruleId + ' ' + f.title + ' ' + f.why + ' ' + (f.snippet || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        countEl.textContent = String(filtered.length);
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="empty-state">No findings match the current filters.</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((f) => (
+          '<article class="finding-card" data-sev="' + esc(f.severity) + '">' +
+            '<div class="finding-top">' +
+              '<div><span class="sev-tag">' + esc(f.severity) + '</span><span class="finding-title">' + esc(f.title) + '</span></div>' +
+              '<div class="finding-loc">' + esc(f.file) + ':' + esc(f.line) + ' · ' + esc(f.ruleId) + '</div>' +
+            '</div>' +
+            '<p class="finding-why">' + esc(f.why) + '</p>' +
+            '<p class="finding-fix"><strong>Fix:</strong> ' + esc(f.fix) + '</p>' +
+            (f.snippet ? '<pre class="finding-code"><code>' + esc(f.snippet) + '</code></pre>' : '') +
+          '</article>'
+        )).join('');
+      }
+
+      document.querySelectorAll('.cat-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.category;
+          state.category = state.category === cat ? null : cat;
+          document.querySelectorAll('.cat-card').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.category === state.category)));
+          render();
+        });
+      });
+
+      document.querySelectorAll('.hotspot-row').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const file = btn.dataset.file;
+          state.file = state.file === file ? null : file;
+          document.querySelectorAll('.hotspot-row').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.file === state.file)));
+          render();
+        });
+      });
+
+      searchEl.addEventListener('input', (e) => { state.q = e.target.value; render(); });
+      sevEl.addEventListener('change', (e) => { state.severity = e.target.value; render(); });
+      resetEl.addEventListener('click', () => {
+        state.category = null;
+        state.file = null;
+        state.severity = 'all';
+        state.q = '';
+        searchEl.value = '';
+        sevEl.value = 'all';
+        document.querySelectorAll('.cat-card, .hotspot-row').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+        render();
+      });
+
+      // Theme toggle respecting system preference by default
+      themeBtn.addEventListener('click', () => {
+        const root = document.documentElement;
+        const current = root.getAttribute('data-theme');
+        if (!current) {
+          const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          root.setAttribute('data-theme', sysDark ? 'light' : 'dark');
+        } else {
+          root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+        }
+      });
+
+      // Copy button using Invoker Commands with click fallback + live-region dedupe
+      const timers = new WeakMap();
+      let lastMessage = '';
+      function reportCopy(button, ok) {
+        const tip = button.nextElementSibling;
+        clearTimeout(timers.get(button));
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        let message = ok ? 'Copied' : 'Copy failed';
+        if (message === lastMessage) message += '\u00A0';
+        lastMessage = message;
+        tip.textContent = '';
+        void button.offsetWidth;
+        button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+        requestAnimationFrame(() => { tip.textContent = message; });
+        timers.set(button, setTimeout(() => {
+          button.removeAttribute('data-copied');
+          button.removeAttribute('data-failed');
+          tip.textContent = '';
+        }, 2000));
+      }
+      function legacyCopy(text) {
+        const prev = document.activeElement;
+        const field = Object.assign(document.createElement('textarea'), { value: text });
+        field.setAttribute('readonly', '');
+        field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+        document.body.append(field);
+        field.select();
+        try { return document.execCommand('copy'); }
+        finally { field.remove(); prev?.focus({ preventScroll: true }); }
+      }
+      async function copyTarget(button, target) {
+        const text = target.matches('input, textarea') ? target.value : target.innerText.trim();
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          reportCopy(button, true);
+        } catch {
+          reportCopy(button, legacyCopy(text));
+        }
+      }
+      document.addEventListener('command', (event) => {
+        if (event.command === '--copy') copyTarget(event.source, event.target);
+      }, true);
+      if (!('CommandEvent' in window)) {
+        document.addEventListener('click', (event) => {
+          if (event.defaultPrevented) return;
+          const button = event.target.closest('button[command="--copy"]');
+          if (!button) return;
+          const target = document.getElementById(button.getAttribute('commandfor'));
+          if (target) copyTarget(button, target);
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

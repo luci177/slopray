@@ -1,0 +1,53 @@
+{
+  "name": "slopray",
+  "version": "0.1.0",
+  "description": "X-ray any repo for AI slop, fake tests, vibecoded UI tells, and security footguns. Zero dependencies. Zero LLM calls. One command.",
+  "type": "module",
+  "bin": {
+    "slopray": "./bin/slopray.mjs"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./rules": "./src/rules.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "scan:self": "node bin/slopray.mjs . --max-score 10",
+    "demo:assets": "node bin/slopray.mjs fixtures/vibecoded-saas --card assets/card-vibecoded.svg --html assets/demo-report.html --json > /dev/null && node bin/slopray.mjs fixtures/clean-app --card assets/card-clean.svg > /dev/null && node bin/slopray.mjs . --badge assets/badge-slopray.svg > /dev/null"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "ai-slop",
+    "linter",
+    "vibecoding",
+    "code-quality",
+    "static-analysis",
+    "agent-skill",
+    "claude-code",
+    "codex",
+    "sarif",
+    "svg-badge",
+    "zero-dependencies",
+    "security"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luci177/slopray.git"
+  },
+  "homepage": "https://github.com/luci177/slopray#readme",
+  "bugs": {
+    "url": "https://github.com/luci177/slopray/issues"
+  }
+}

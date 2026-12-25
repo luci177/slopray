@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Paste any code, test, UI component, README, or CLAUDE.md and X-ray it for AI slop right in your browser. Zero uploads, zero LLM calls.">
+  <title>slopray — Live Browser X-Ray</title>
+  <style>
+    :root {
+      --bg-light: #f4f1ea;
+      --surface-light: #fffdf8;
+      --surface-2-light: #ebe6db;
+      --ink-light: #16181d;
+      --muted-light: #59606c;
+      --border-light: #cfc8b8;
+      --crit-light: #c8322b;
+      --warn-light: #9e6200;
+      --info-light: #1b5fa8;
+      --clean-light: #1f7a3d;
+
+      --bg-dark: #0b0f14;
+      --surface-dark: #11161d;
+      --surface-2-dark: #1a222d;
+      --ink-dark: #eef2f6;
+      --muted-dark: #97a3b3;
+      --border-dark: #2c3747;
+      --crit-dark: #ff6b5b;
+      --warn-dark: #e3a02d;
+      --info-dark: #58a6ff;
+      --clean-dark: #3fb950;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-2: var(--surface-2-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --crit: var(--crit-light);
+      --warn: var(--warn-light);
+      --info: var(--info-light);
+      --clean: var(--clean-light);
+
+      color-scheme: light dark;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      scrollbar-color: var(--border) var(--bg);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-2: var(--surface-2-dark);
+        --ink: var(--ink-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --crit: var(--crit-dark);
+        --warn: var(--warn-dark);
+        --info: var(--info-dark);
+        --clean: var(--clean-dark);
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --crit: light-dark(var(--crit-light), var(--crit-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --info: light-dark(var(--info-light), var(--info-dark));
+        --clean: light-dark(var(--clean-light), var(--clean-dark));
+      }
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+    }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+    :where(a, button, input, select, textarea):focus-visible {
+      outline: 2px solid var(--info);
+      outline-offset: 2px;
+    }
+
+    .shell { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 0.65rem; font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.12em; }
+    .dot { width: 10px; height: 10px; border-radius: 2px; background: var(--crit); }
+    nav { display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap; }
+    .btn {
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      min-block-size: 34px;
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn-primary:hover { opacity: 0.9; background: var(--ink); }
+
+    .intro { padding: 2rem 0 1.4rem; }
+    h1 { margin: 0 0 0.5rem; font-size: clamp(1.75rem, 3.8vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.1; }
+    .sub { margin: 0 0 1.1rem; color: var(--muted); max-width: 68ch; font-size: 1.03rem; }
+    .cmd {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+    }
+    .tip { font-family: var(--font-mono); font-size: 0.76rem; color: var(--clean); opacity: 0; transition: opacity 0.15s; }
+    .copy-button[data-copied] + .tip { opacity: 1; }
+    .copy-button[data-failed] + .tip { opacity: 1; color: var(--crit); }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 1rem; align-items: center; }
+    .presets-label { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-right: 0.25rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0.9rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+    .panel-head select {
+      font: inherit;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.25rem 0.5rem;
+      min-block-size: 30px;
+    }
+    textarea#editor {
+      width: 100%;
+      min-height: 410px;
+      border: 0;
+      padding: 1rem;
+      resize: vertical;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+
+    .score-box {
+      padding: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .grade-pill {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+      padding: 0.25rem 0.6rem;
+      border-radius: 5px;
+      border: 2px solid var(--border);
+      display: inline-block;
+      margin-bottom: 0.35rem;
+    }
+    .verdict-text { margin: 0; font-size: 0.92rem; color: var(--muted); font-family: var(--font-mono); }
+
+    .findings-wrap { padding: 0.9rem; display: grid; gap: 0.6rem; max-height: 360px; overflow-y: auto; }
+    .finding {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--info);
+      border-radius: 6px;
+      padding: 0.65rem 0.8rem;
+      background: var(--bg);
+    }
+    .finding[data-sev="critical"], .finding[data-sev="high"] { border-left-color: var(--crit); }
+    .finding[data-sev="medium"] { border-left-color: var(--warn); }
+    .f-top { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.84rem; font-weight: 650; }
+    .f-meta { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); }
+    .f-why { margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--muted); }
+    .clean-msg { text-align: center; padding: 2rem 1rem; font-family: var(--font-mono); color: var(--clean); }
+
+    .privacy-note {
+      margin-top: 0.7rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    footer a { color: var(--ink); }
+  </style>
+</head>
+<body>
+  <a href="#main-title" class="visually-hidden">Skip to playground</a>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="dot" aria-hidden="true"></span><span>SLOPRAY</span></div>
+      <nav aria-label="Primary">
+        <a class="btn" href="https://github.com/luci177/slopray">GitHub</a>
+        <button type="button" class="btn" id="theme-toggle">Theme</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1 id="main-title" tabindex="-1">X-ray any snippet for AI slop.</h1>
+        <p class="sub">Zero dependencies. Zero LLM calls. Runs 100% locally in your browser — catch fake tests, swallowed errors, purple-gradient UI clichés, buzzword READMEs, bloated CLAUDE.md files, and security footguns in milliseconds.</p>
+        <div class="cmd">
+          <code id="install-cmd">npx slopray . --card slop.svg --html report.html</code>
+          <button type="button" class="btn copy-button" command="--copy" commandfor="install-cmd" aria-label="Copy CLI command">Copy</button>
+          <span class="tip" role="status"></span>
+        </div>
+      </section>
+
+      <div class="presets" role="group" aria-label="Sample presets">
+        <span class="presets-label">Try preset:</span>
+        <button type="button" class="btn" data-preset="api">Vibecoded API</button>
+        <button type="button" class="btn" data-preset="ui">Purple-Gradient SaaS</button>
+        <button type="button" class="btn" data-preset="test">Fake AI Tests</button>
+        <button type="button" class="btn" data-preset="readme">Buzzword README</button>
+        <button type="button" class="btn" data-preset="clean">Handcrafted Module</button>
+      </div>
+
+      <div class="grid">
+        <section class="panel" aria-label="Code input">
+          <div class="panel-head">
+            <label for="kind-select">File mode</label>
+            <select id="kind-select">
+              <option value="code">Source code (.js/.ts/.py/.rs/.go)</option>
+              <option value="ui">UI component (.tsx/.jsx/.html/.css)</option>
+              <option value="test">Test file (*.test.* / test_*.py)</option>
+              <option value="docs">Markdown / README (.md)</option>
+              <option value="agent">Agent config (CLAUDE.md / AGENTS.md)</option>
+            </select>
+          </div>
+          <label for="editor" class="visually-hidden">Paste code or markdown to scan</label>
+          <textarea id="editor" spellcheck="false"></textarea>
+        </section>
+
+        <section class="panel" aria-label="Live scan results">
+          <div class="panel-head">
+            <span>LIVE X-RAY</span>
+            <span id="meta-count">0 findings</span>
+          </div>
+          <div class="score-box">
+            <svg width="108" height="108" viewBox="0 0 108 108" role="img" id="gauge-svg" aria-label="Slop score 0 out of 100">
+              <title id="gauge-title">Slop score 0 out of 100</title>
+              <circle cx="54" cy="54" r="44" fill="none" stroke="var(--surface-2)" stroke-width="11"/>
+              <circle id="gauge-arc" cx="54" cy="54" r="44" fill="none" stroke="var(--clean)" stroke-width="11" stroke-dasharray="0 276" transform="rotate(-90 54 54)"/>
+              <text id="gauge-num" x="54" y="61" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="30" font-weight="700">0</text>
+            </svg>
+            <div>
+              <div class="grade-pill" id="grade-pill">GRADE S · HANDCRAFTED</div>
+              <p class="verdict-text" id="verdict-text">Clean enough to frame on a wall.</p>
+            </div>
+          </div>
+          <div id="findings-wrap" class="findings-wrap"></div>
+        </section>
+      </div>
+      <p class="privacy-note">Nothing you paste leaves this tab. Zero analytics, zero cookies, zero API calls.</p>
+    </main>
+
+    <footer>
+      <span>slopray · MIT License</span>
+      <span><a href="https://github.com/luci177/slopray">Source &amp; CLI docs on GitHub</a></span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const PRESETS = {
+        api: {
+          kind: 'code',
+          code: `// Here we initialize the user handler function
+export async function getUser(req: any) {
+  // Step 1: Fetch the user record from database
+  try {
+    const query = \`SELECT * FROM users WHERE id = \${req.params.id}\`;
+    return await db.query(query);
+  } catch (e) {}
+}
+
+export async function deleteAccount(id: string) {
+  // TODO: implement real account deletion flow
+  throw new Error("Not implemented");
+}
+
+// ... existing code ...
+export function parse(input: any) {
+  return eval("JSON.parse(input)");
+}`,
+        },
+        ui: {
+          kind: 'ui',
+          code: `export function LandingPage() {
+  return (
+    <main className="min-h-screen bg-gradient-to-r from-purple-600 via-violet-500 to-indigo-600 text-white">
+      <section className="backdrop-blur-lg bg-white/10 rounded-2xl shadow-purple-500/50 p-10">
+        <h1>NexusAI — Trusted by 10,000+ happy developers</h1>
+        <p>99.9% uptime. Primary accent #6366f1</p>
+        <blockquote>"Game changer!" — Sarah Chen, Acme Corp</blockquote>
+        <div dangerouslySetInnerHTML={{ __html: userBio }} />
+      </section>
+    </main>
+  );
+}`,
+        },
+        test: {
+          kind: 'test',
+          code: `import { describe, it, expect } from 'vitest';
+
+describe('billing engine', () => {
+  it('charges customers correctly', () => {
+    expect(true).toBe(true);
+  });
+
+  it('handles refunds', () => {
+    // will verify later
+  });
+
+  it.skip('prevents double charges', () => {
+    const total = 42;
+    expect(total).toBe(total);
+  });
+});`,
+        },
+        readme: {
+          kind: 'docs',
+          code: `# NexusAI
+
+Certainly! Here's a comprehensive README for your project:
+
+Seamlessly leverage our cutting-edge, revolutionary platform to elevate your workflow and unlock a vibrant tapestry of synergy. Our robust, game-changing engine effortlessly streamlines your ever-evolving landscape — empowering teams to delve deeper — without friction — across every realm — with holistic precision.
+
+- 🚀 Blazingly fast onboarding
+- ✨ Effortless AI orchestration
+- 🔥 Comprehensive analytics suite
+- ⚡ Seamless cloud integrations
+- 🎯 Holistic developer experience`,
+        },
+        clean: {
+          kind: 'code',
+          code: `/**
+ * Parse a positive integer timeout value from env config.
+ * Throws RangeError when input is not a safe positive integer.
+ */
+export function parseTimeoutMs(raw, fallbackMs = 5000) {
+  if (raw === undefined || raw === '') return fallbackMs;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new RangeError(\`Expected positive integer timeout, got: \${String(raw)}\`);
+  }
+  return parsed;
+}`,
+        },
+      };
+
+      const RULES = [
+        { id: 'test-tautology-expect', sev: 'critical', w: 18, kinds: ['test'], re: /\bexpect\s*\(\s*(?:true|1|['"]ok['"]|['"]pass['"])\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual)\s*\(\s*(?:true|1|['"]ok['"]|['"]pass['"])\s*\)/, title: 'Tautological test assertion', why: 'Always passes regardless of real behavior.' },
+        { id: 'test-tautology-equal', sev: 'critical', w: 18, kinds: ['test'], re: /\bexpect\s*\(\s*(?!true\s*\)|1\s*\))([a-zA-Z0-9_$]+)\s*\)\s*\.\s*(?:toBe|toEqual|toStrictEqual)\s*\(\s*\1\s*\)/, title: 'Self-comparing assertion', why: 'Comparing a value to itself hides regressions.' },
+        { id: 'test-skipped', sev: 'medium', w: 5, kinds: ['test'], re: /\b(?:it|test|describe)\s*\.\s*skip\s*\(|\b(?:xit|xdescribe|xtest)\s*\(|@pytest\.mark\.skip\b/, title: 'Skipped test', why: 'Often left behind when an agent abandons a failing test.' },
+        { id: 'rel-truncation', sev: 'critical', w: 18, kinds: ['code', 'ui', 'test'], re: /(?:\/\/|#|\/\*)\s*(?:\.{3}\s*(?:rest of (?:the )?code|existing code|remaining code|omitted))/i, title: 'AI truncation placeholder', why: 'Copy-pasted LLM ellipsis replaced real code.' },
+        { id: 'rel-todo-implement', sev: 'high', w: 10, kinds: ['code', 'ui'], re: /(?:\/\/|#|\/\*)\s*(?:TODO|FIXME)\s*:?\s*(?:implement|add real|replace (?:with|this))/i, title: 'Unfinished implementation stub', why: 'Shipped placeholder logic is not implemented.' },
+        { id: 'rel-not-impl', sev: 'high', w: 10, kinds: ['code', 'ui'], re: /\bthrow\s+new\s+Error\s*\(\s*['"](?:Not implemented|TODO)['"]\s*\)|\braise\s+NotImplementedError\b|\btodo!\s*\(/i, title: 'Runtime NotImplemented stub', why: 'Calling this path crashes at runtime.' },
+        { id: 'rel-empty-catch', sev: 'high', w: 10, kinds: ['code', 'ui'], re: /\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}|\bexcept(?:\s+[A-Za-z0-9_.,() ]+)?\s*:\s*pass\b/, title: 'Empty catch/except block', why: 'Swallows failures with no logging or recovery.' },
+        { id: 'rel-as-any', sev: 'medium', w: 5, kinds: ['code', 'ui'], re: /\bas\s+any\b|:\s*any\b(?=\s*[=;,)=]|$)/, title: 'TypeScript `any` escape hatch', why: 'Erodes type safety and hides hallucinated fields.' },
+        { id: 'rel-ts-ignore', sev: 'medium', w: 5, kinds: ['code', 'ui'], re: /@ts-(?:ignore|nocheck)\b/, title: 'TypeScript checker silenced', why: 'Hides type errors instead of fixing them.' },
+        { id: 'prose-narration', sev: 'low', w: 2, kinds: ['code', 'ui'], re: /(?:\/\/|#)\s*(?:Here,?\s+we\s+|Step\s+\d+\s*:|Helper\s+function\s+(?:to|that|for)|Ensure\s+that\s+the\b)/i, title: 'LLM narration comment', why: 'Explains obvious syntax instead of intent.' },
+        { id: 'prose-artifact', sev: 'high', w: 10, kinds: ['code', 'ui', 'test', 'docs', 'agent'], re: /\b(?:As an AI|Certainly! Here(?:'s| is)|Sure! Here(?:'s| is)|I'd be happy to help|Hope this helps!)\b/i, title: 'Raw LLM chat artifact', why: 'Conversational assistant text leaked into the file.' },
+        { id: 'ui-purple-gradient', sev: 'medium', w: 5, kinds: ['ui'], re: /\b(?:from-(?:purple|violet|indigo|fuchsia)-[4567]00|via-(?:purple|violet|indigo|fuchsia)-[4567]00|to-(?:purple|violet|indigo|fuchsia|pink)-[4567]00)\b/, title: 'Default AI purple/indigo gradient', why: 'The #1 visual tell of unedited vibecoded UI.' },
+        { id: 'ui-indigo-hex', sev: 'low', w: 2, kinds: ['ui'], re: /#(?:6366f1|8b5cf6|a855f7|7c3aed|4f46e5)\b/i, title: 'Default Tailwind indigo/violet hex', why: 'Template accent hue screams default generator output.' },
+        { id: 'ui-glass', sev: 'low', w: 2, kinds: ['ui'], re: /backdrop-blur-(?:sm|md|lg|xl|2xl)[^"'`\n]{0,60}bg-white\/(?:5|10|15|20)/, title: 'Glassmorphism card cliché', why: 'Overused blurred translucent cards reduce readability.' },
+        { id: 'ui-neon', sev: 'low', w: 2, kinds: ['ui'], re: /\bshadow-(?:purple|indigo|violet|fuchsia|cyan)-[456]00\/(?:20|25|30|40|50|60)\b/, title: 'Neon glow drop shadow', why: 'Generic AI landing-page styling.' },
+        { id: 'ui-brand', sev: 'medium', w: 5, kinds: ['ui'], re: /\b(?:Acme Corp|NexusAI|ZenithAI|LuminaryAI|VortexAI|VelvetAI)\b/, title: 'Cliché AI brand name', why: 'Stock demo startup name left in shipped UI.' },
+        { id: 'ui-persona', sev: 'low', w: 2, kinds: ['ui'], re: /\b(?:Sarah Chen|John Doe|Jane Doe|Alex Rivera|Marcus Vance)\b/, title: 'Stock AI persona name', why: 'Generic placeholder testimonial/user name.' },
+        { id: 'ui-metrics', sev: 'low', w: 2, kinds: ['ui'], re: /\b(?:99\.9%\s+uptime|10,000\+\s+(?:happy\s+)?(?:users|teams|developers)|Trusted by\s+(?:thousands|10,000\+))\b/i, title: 'Unverified SaaS vanity metric', why: 'Looks like fabricated template social proof.' },
+        { id: 'sec-secret', sev: 'critical', w: 18, kinds: ['code', 'ui', 'test', 'docs', 'agent'], re: /\b(?:sk-(?:proj-|live-)?[A-Za-z0-9_-]{24,}|ghp_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35})\b/, title: 'Hardcoded secret key', why: 'Committed credentials are scraped almost instantly.' },
+        { id: 'sec-eval', sev: 'high', w: 10, kinds: ['code', 'ui'], re: /\beval\s*\(|\bnew\s+Function\s*\(/, title: 'Dynamic code execution', why: 'Opens trivial RCE/XSS vulnerabilities.' },
+        { id: 'sec-danger-html', sev: 'high', w: 10, kinds: ['code', 'ui'], re: /\bdangerouslySetInnerHTML\b/, title: 'Unsafe raw HTML injection', why: 'Unsanitized markup introduces XSS.' },
+        { id: 'sec-sqli', sev: 'critical', w: 18, kinds: ['code'], re: /`[^`]*(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{[^}]+\}[^`]*`/i, title: 'Possible SQL injection', why: 'String-interpolated SQL lets attackers alter queries.' },
+      ];
+
+      const BUZZ = ['delve', 'tapestry', 'seamlessly', 'seamless', 'elevate', 'leverage', 'cutting-edge', 'game-changing', 'vibrant', 'comprehensive', 'empowering', 'revolutionize', 'streamline', 'streamlines', 'effortlessly', 'effortless', 'holistic', 'synergy', 'robust', 'ever-evolving', 'landscape', 'realm', 'testament', 'next-generation'];
+      const GRADES = [
+        { max: 10, g: 'S', label: 'HANDCRAFTED', color: 'var(--clean)', v: 'Clean enough to frame on a wall. Zero slop detected.' },
+        { max: 25, g: 'A', label: 'SHARP', color: 'var(--clean)', v: 'Solid engineering. A few tiny nits, zero vibes.' },
+        { max: 45, g: 'B', label: 'ACCEPTABLE', color: 'var(--warn)', v: 'Ships fine, though an AI clearly touched it.' },
+        { max: 65, g: 'C', label: 'SUSPICIOUS', color: 'var(--warn)', v: 'Smells like a 2 AM prompt with a quick glance.' },
+        { max: 82, g: 'D', label: 'VIBECODED', color: 'var(--crit)', v: 'Heavy purple-gradient and swallowed-error energy.' },
+        { max: 100, g: 'F', label: 'PURE SLOP', color: 'var(--crit)', v: 'Did you even open this file before pushing?' },
+      ];
+
+      const editor = document.getElementById('editor');
+      const kindSelect = document.getElementById('kind-select');
+      const wrap = document.getElementById('findings-wrap');
+      const metaCount = document.getElementById('meta-count');
+      const gaugeArc = document.getElementById('gauge-arc');
+      const gaugeNum = document.getElementById('gauge-num');
+      const gaugeSvg = document.getElementById('gauge-svg');
+      const gaugeTitle = document.getElementById('gauge-title');
+      const gradePill = document.getElementById('grade-pill');
+      const verdictText = document.getElementById('verdict-text');
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+
+      function runScan() {
+        const text = editor.value;
+        const kind = kindSelect.value;
+        const lines = text.split(/\r?\n/);
+        const findings = [];
+
+        for (const r of RULES) {
+          if (!r.kinds.includes(kind)) continue;
+          for (let i = 0; i < lines.length; i += 1) {
+            if (r.re.test(lines[i])) {
+              findings.push({ id: r.id, sev: r.sev, w: r.w, title: r.title, why: r.why, line: i + 1 });
+            }
+          }
+        }
+
+        if (kind === 'test') {
+          const empty = /\b(?:it|test)\s*\(\s*['"`][^'"`]+['"`]\s*,\s*(?:async\s*)?\(\s*\)\s*=>\s*\{\s*(?:\/\/[^\n]*)?\s*\}\s*\)/g;
+          let m;
+          while ((m = empty.exec(text)) !== null) {
+            const line = text.slice(0, m.index).split('\n').length;
+            findings.push({ id: 'test-empty-body', sev: 'high', w: 10, title: 'Empty test block', why: 'Passes with zero verification.', line });
+          }
+        }
+
+        if (kind === 'docs' || kind === 'agent') {
+          const lower = text.toLowerCase();
+          let buzzHits = 0;
+          let buzzDistinct = 0;
+          for (const w of BUZZ) {
+            const m = lower.match(new RegExp('\\b' + w.replace('-', '\\-') + '\\b', 'g'));
+            if (m) { buzzHits += m.length; buzzDistinct += 1; }
+          }
+          if (buzzHits >= 4 && buzzDistinct >= 3) {
+            findings.push({ id: 'prose-buzzword-soup', sev: 'medium', w: 5, title: 'Markdown buzzword soup', why: buzzHits + ' LLM hype words across ' + buzzDistinct + ' distinct terms.', line: 1 });
+          }
+          const emojis = lines.filter((l) => /^\s*(?:[-*]|\d+\.)\s*(?:🚀|✨|🔥|⚡|🎯|💡)/.test(l)).length;
+          if (emojis >= 5) {
+            findings.push({ id: 'prose-emoji-spam', sev: 'low', w: 2, title: 'Emoji bullet spam', why: emojis + ' list items start with cliché launch emojis.', line: 1 });
+          }
+        }
+
+        const totalW = findings.reduce((s, f) => s + f.w, 0);
+        const crit = findings.filter((f) => f.sev === 'critical').length;
+        let score = totalW === 0 ? 0 : Math.min(100, Math.round(100 * (1 - Math.exp(-totalW / 48))));
+        if (crit > 0) score = Math.max(score, Math.min(100, 18 + crit * 8));
+        const band = GRADES.find((b) => score <= b.max) || GRADES[GRADES.length - 1];
+
+        const circ = 2 * Math.PI * 44;
+        gaugeArc.setAttribute('stroke-dasharray', Math.round((score / 100) * circ) + ' ' + Math.round(circ));
+        gaugeArc.setAttribute('stroke', band.color);
+        gaugeNum.textContent = String(score);
+        gaugeSvg.setAttribute('aria-label', 'Slop score ' + score + ' out of 100');
+        gaugeTitle.textContent = 'Slop score ' + score + ' out of 100, Grade ' + band.g;
+        gradePill.textContent = 'GRADE ' + band.g + ' · ' + band.label;
+        gradePill.style.borderColor = band.color;
+        verdictText.textContent = band.v;
+        metaCount.textContent = findings.length + ' finding' + (findings.length === 1 ? '' : 's');
+
+        if (findings.length === 0) {
+          wrap.innerHTML = '<div class="clean-msg">✓ Zero slop signals detected. Ship it.</div>';
+          return;
+        }
+        const ord = { critical: 0, high: 1, medium: 2, low: 3 };
+        findings.sort((a, b) => ord[a.sev] - ord[b.sev] || a.line - b.line);
+        wrap.innerHTML = findings.map((f) => (
+          '<article class="finding" data-sev="' + esc(f.sev) + '">' +
+            '<div class="f-top"><span>' + esc(f.title) + '</span><span class="f-meta">L' + f.line + ' · ' + esc(f.sev.toUpperCase()) + '</span></div>' +
+            '<p class="f-why">' + esc(f.why) + '</p>' +
+          '</article>'
+        )).join('');
+      }
+
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          kindSelect.value = p.kind;
+          editor.value = p.code;
+          runScan();
+        });
+      });
+
+      editor.addEventListener('input', runScan);
+      kindSelect.addEventListener('change', runScan);
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const root = document.documentElement;
+        const cur = root.getAttribute('data-theme');
+        if (!cur) {
+          root.setAttribute('data-theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark');
+        } else {
+          root.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+        }
+      });
+
+      // Copy command (Invoker Commands + fallback)
+      const timers = new WeakMap();
+      let lastMsg = '';
+      function report(btn, ok) {
+        const tip = btn.nextElementSibling;
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute('data-copied');
+        btn.removeAttribute('data-failed');
+        let msg = ok ? 'Copied' : 'Copy failed';
+        if (msg === lastMsg) msg += '\u00A0';
+        lastMsg = msg;
+        tip.textContent = '';
+        void btn.offsetWidth;
+        btn.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+        requestAnimationFrame(() => { tip.textContent = msg; });
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute('data-copied');
+          btn.removeAttribute('data-failed');
+          tip.textContent = '';
+        }, 2000));
+      }
+      async function copyTarget(btn, target) {
+        const text = target.innerText.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+          report(btn, true);
+        } catch {
+          report(btn, false);
+        }
+      }
+      document.addEventListener('command', (e) => {
+        if (e.command === '--copy') copyTarget(e.source, e.target);
+      }, true);
+      if (!('CommandEvent' in window)) {
+        document.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          const target = document.getElementById(btn.getAttribute('commandfor'));
+          if (target) copyTarget(btn, target);
+        });
+      }
+
+      // Load default showcase preset
+      kindSelect.value = PRESETS.ui.kind;
+      editor.value = PRESETS.ui.code;
+      runScan();
+    })();
+  </script>
+</body>
+</html>
